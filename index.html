@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Regressor's Tale of Cultivation</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: radial-gradient(circle at 20% 20%, #1d2a3a 0%, #050a18 65%, #02040a 100%);
+        --accent: #6cd3ff;
+        --accent-soft: rgba(108, 211, 255, 0.14);
+        --danger: #ff6b8a;
+        --success: #87ffb5;
+        --warning: #ffc46b;
+        --text: #dce9ff;
+        --muted: #8aa4cb;
+        --glass: rgba(8, 19, 43, 0.72);
+        --glass-border: rgba(108, 211, 255, 0.14);
+        --shadow: 0 24px 80px rgba(8, 19, 43, 0.45);
+        --transition: 180ms ease;
+        font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        padding: 32px;
+        box-sizing: border-box;
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+
+      .app {
+        width: min(1100px, 100%);
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+
+      .panel {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+        display: flex;
+        flex-direction: column;
+        transition: transform var(--transition), border-color var(--transition);
+      }
+
+      .panel:hover {
+        transform: translateY(-3px);
+        border-color: rgba(108, 211, 255, 0.28);
+      }
+
+      .panel:focus-within {
+        border-color: rgba(135, 255, 181, 0.45);
+      }
+
+      .overview {
+        grid-column: 1 / -1;
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        align-items: center;
+      }
+
+      .title-block h1 {
+        font-size: clamp(28px, 5vw, 42px);
+      }
+
+      .title-block p {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .stats {
+        display: grid;
+        gap: 16px;
+      }
+
+      .stat-card {
+        background: linear-gradient(145deg, rgba(14, 29, 61, 0.9), rgba(5, 12, 28, 0.6));
+        border-radius: 16px;
+        padding: 16px 20px;
+        border: 1px solid rgba(108, 211, 255, 0.12);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .stat-title {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .stat-value {
+        font-size: 28px;
+        font-weight: 600;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .stat-value span {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .progress {
+        margin-top: 8px;
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(108, 211, 255, 0.08);
+        overflow: hidden;
+        border: 1px solid rgba(108, 211, 255, 0.12);
+      }
+
+      .progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(108, 211, 255, 0.8), rgba(135, 255, 181, 0.9));
+        transition: width 200ms ease-out;
+      }
+
+      .actions {
+        display: grid;
+        gap: 16px;
+      }
+
+      .action-button {
+        background: rgba(108, 211, 255, 0.12);
+        border: 1px solid rgba(108, 211, 255, 0.2);
+        border-radius: 14px;
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        cursor: pointer;
+        transition: transform var(--transition), background var(--transition), border-color var(--transition);
+        text-align: left;
+      }
+
+      .action-button:hover {
+        transform: translateY(-2px);
+        background: rgba(135, 255, 181, 0.16);
+        border-color: rgba(135, 255, 181, 0.36);
+      }
+
+      .action-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+        transform: none;
+      }
+
+      .action-title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      .action-cost {
+        font-size: 13px;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+      }
+
+      .logs {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-height: 420px;
+        padding-right: 4px;
+      }
+
+      .log-entry {
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(108, 211, 255, 0.12);
+        background: rgba(6, 20, 45, 0.45);
+        line-height: 1.5;
+      }
+
+      .log-entry strong {
+        color: var(--accent);
+      }
+
+      .log-entry[data-tone="danger"] {
+        border-color: rgba(255, 107, 138, 0.36);
+        background: rgba(46, 12, 26, 0.54);
+      }
+
+      .log-entry[data-tone="success"] {
+        border-color: rgba(135, 255, 181, 0.36);
+        background: rgba(17, 44, 34, 0.58);
+      }
+
+      .metadata {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .metadata span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .metadata .emphasis {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      footer {
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: 12px;
+        color: rgba(220, 233, 255, 0.4);
+      }
+
+      .tag {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(108, 211, 255, 0.25);
+        background: rgba(108, 211, 255, 0.08);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .action-list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .action-list-header span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .double-column {
+        display: grid;
+        gap: 16px;
+      }
+
+      .spirit-phase {
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--accent);
+      }
+
+      .cycle-message {
+        margin-top: 16px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        border: 1px solid rgba(135, 255, 181, 0.36);
+        background: rgba(11, 36, 35, 0.62);
+        font-size: 14px;
+        line-height: 1.5;
+        display: none;
+      }
+
+      .cycle-message[data-visible="true"] {
+        display: block;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 820px) {
+        body {
+          padding: 20px;
+        }
+        .overview {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <section class="panel overview" id="overview">
+        <div class="title-block">
+          <h1>A Regressor's Tale of Cultivation</h1>
+          <p>
+            Endless timelines fracture as the young cultivator Shen Liang regresses to mend a fading future. Channel
+            your memories across cycles, balance Qi and Insight, and ascend before destiny collapses.
+          </p>
+          <div class="cycle-message" id="cycleMessage"></div>
+        </div>
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-title">Cycle</span>
+            <div class="stat-value">
+              <span id="cycleDisplay">1</span>
+              <span>Loop resets on Cataclysm</span>
+            </div>
+            <div class="progress">
+              <div class="progress-fill" id="cycleProgress" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">Day</span>
+            <div class="stat-value">
+              <span id="dayDisplay">1</span>
+              <span>Memory decay after day 40</span>
+            </div>
+            <div class="progress">
+              <div class="progress-fill" id="dayProgress" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="action-list-header">
+          <span><strong>Actions</strong> · Spend your spirit to defy fate</span>
+          <span class="tag">Energy <span id="energyDisplay">6</span></span>
+        </header>
+        <div class="double-column" id="actionList"></div>
+      </section>
+
+      <section class="panel">
+        <header class="metadata">
+          <span>Qi: <strong class="emphasis" id="qiDisplay">20</strong></span>
+          <span>Insight: <strong class="emphasis" id="insightDisplay">12</strong></span>
+          <span>Karma: <strong class="emphasis" id="karmaDisplay">0</strong></span>
+          <span class="spirit-phase">Spirit Phase: <strong id="phaseDisplay">Mortal Vein</strong></span>
+        </header>
+        <div class="logs" id="logContainer"></div>
+      </section>
+
+      <footer>
+        Every loop teaches Shen Liang a new truth. Conquer destiny, harvest karma, and forge the perfect future in
+        this self-contained HTML experience.
+      </footer>
+    </div>
+
+    <script>
+      const phases = [
+        { name: "Mortal Vein", threshold: 0 },
+        { name: "Qi Condensation", threshold: 40 },
+        { name: "Foundation Establishment", threshold: 90 },
+        { name: "Golden Core", threshold: 160 },
+        { name: "Nascent Soul", threshold: 240 },
+      ];
+
+      const actions = [
+        {
+          id: "meditate",
+          title: "Meditate under Moonlit Bamboo",
+          cost: 2,
+          description: "Steady your breathing, refine moonlight Qi, and anchor fragmented memories.",
+          effect: (state) => {
+            const qiGain = randomInt(6, 11);
+            const insightGain = randomInt(2, 4);
+            state.qi += qiGain;
+            state.insight += insightGain;
+            const tone = qiGain >= 9 ? "success" : undefined;
+            const text = `You absorb the silvery glow, gaining <strong>${qiGain} Qi</strong> and <strong>${insightGain} Insight</strong>.`;
+            return { text, tone };
+          },
+        },
+        {
+          id: "spar",
+          title: "Spar with Inner Demon",
+          cost: 3,
+          description: "Manifest the specter of your future failure and clash in the mindscape.",
+          effect: (state) => {
+            const successChance = Math.min(82, 30 + state.insight);
+            if (roll(successChance)) {
+              const karmaGain = randomInt(3, 6);
+              state.karma += karmaGain;
+              state.qi += randomInt(4, 7);
+              return {
+                text: `You subdue the phantom echoes and harvest <strong>${karmaGain} Karma</strong>. The demon hisses and gifts you residual Qi.`,
+                tone: "success",
+              };
+            }
+            const qiLoss = randomInt(5, 9);
+            state.qi = Math.max(0, state.qi - qiLoss);
+            state.insight = Math.max(0, state.insight - 2);
+            return {
+              text: `The demon pierces your defenses. Lose <strong>${qiLoss} Qi</strong> and <strong>2 Insight</strong>.`,
+              tone: "danger",
+            };
+          },
+        },
+        {
+          id: "study",
+          title: "Workshop Immortal Script",
+          cost: 1,
+          description: "Translate celestial runes, weaving knowledge from lives unlived.",
+          effect: (state) => {
+            const base = randomInt(2, 3);
+            let bonus = 0;
+            if (state.karma >= 8) {
+              bonus = 1;
+            }
+            state.insight += base + bonus;
+            return {
+              text: `Glyphs align in your mind. Gain <strong>${base + bonus} Insight</strong>.`,
+            };
+          },
+        },
+        {
+          id: "wander",
+          title: "Wander Forgotten Ruins",
+          cost: 2,
+          description: "Relive prior cycles, searching for relics you know must exist.",
+          effect: (state) => {
+            const fate = Math.random();
+            if (fate < 0.25) {
+              const qi = randomInt(8, 14);
+              state.qi += qi;
+              state.karma += 1;
+              return {
+                text: `You uncover a jade talisman etched with destiny. Gain <strong>${qi} Qi</strong> and <strong>1 Karma</strong>.`,
+                tone: "success",
+              };
+            }
+            if (fate < 0.5) {
+              const curse = randomInt(3, 5);
+              state.insight = Math.max(0, state.insight - curse);
+              return {
+                text: `A curse slithers through old stone. Lose <strong>${curse} Insight</strong>.`,
+                tone: "danger",
+              };
+            }
+            state.qi += 3;
+            return { text: "The ruins remain silent. You recover a residue of <strong>3 Qi</strong>." };
+          },
+        },
+        {
+          id: "teach",
+          title: "Guide Sect Disciples",
+          cost: 2,
+          description: "Rewrite their fates using lessons from futures past.",
+          effect: (state) => {
+            const morale = randomInt(1, 4);
+            state.karma += morale;
+            const qiDrain = randomInt(0, 3);
+            state.qi = Math.max(0, state.qi - qiDrain);
+            return {
+              text: `Their gratitude weaves into the cycle. Gain <strong>${morale} Karma</strong>, lose <strong>${qiDrain} Qi</strong>.`,
+            };
+          },
+        },
+        {
+          id: "resonate",
+          title: "Resonate with Destiny Thread",
+          cost: 4,
+          description: "Risk everything to adjust the impending Cataclysm by pulling on cosmic threads.",
+          effect: (state) => {
+            const chance = 28 + state.karma * 3 + (state.insight > 30 ? 12 : 0);
+            if (roll(chance)) {
+              const reduction = randomInt(3, 6);
+              state.cataclysm -= reduction;
+              state.karma = Math.max(0, state.karma - 2);
+              return {
+                text: `Threads shiver. Cataclysm delayed by <strong>${reduction} days</strong>. Karma tempers destiny.`,
+                tone: "success",
+              };
+            }
+            state.energy = Math.max(0, state.energy - 1);
+            return {
+              text: "Fate snaps back, scorching your spirit. Lose <strong>1 additional Energy</strong>.",
+              tone: "danger",
+            };
+          },
+        },
+        {
+          id: "rest",
+          title: "Cycle Reflection",
+          cost: 0,
+          description: "Ground yourself and invite memories from previous loops.",
+          effect: (state) => {
+            const regen = Math.min(6, 2 + Math.floor(state.karma / 3));
+            state.energy = Math.min(state.energyCap, state.energy + regen);
+            return { text: `You center the cycle, recovering <strong>${regen} Energy</strong>.` };
+          },
+        },
+      ];
+
+      const cataclysmBase = 18;
+
+      const state = {
+        cycle: 1,
+        day: 1,
+        energyCap: 6,
+        energy: 6,
+        qi: 20,
+        insight: 12,
+        karma: 0,
+        cataclysm: cataclysmBase,
+        totalDays: 0,
+        memories: [],
+      };
+
+      const displays = {
+        cycle: document.getElementById("cycleDisplay"),
+        day: document.getElementById("dayDisplay"),
+        energy: document.getElementById("energyDisplay"),
+        qi: document.getElementById("qiDisplay"),
+        insight: document.getElementById("insightDisplay"),
+        karma: document.getElementById("karmaDisplay"),
+        phase: document.getElementById("phaseDisplay"),
+        cycleProgress: document.getElementById("cycleProgress"),
+        dayProgress: document.getElementById("dayProgress"),
+        cycleMessage: document.getElementById("cycleMessage"),
+      };
+
+      const logContainer = document.getElementById("logContainer");
+      const actionList = document.getElementById("actionList");
+
+      actions.forEach((action) => {
+        const button = document.createElement("button");
+        button.className = "action-button";
+        button.dataset.actionId = action.id;
+        button.innerHTML = `
+          <span class="action-title">${action.title}</span>
+          <span class="action-cost">Cost ${action.cost} Energy</span>
+          <span>${action.description}</span>
+        `;
+        button.addEventListener("click", () => handleAction(action, button));
+        actionList.appendChild(button);
+      });
+
+      function handleAction(action, button) {
+        if (state.energy < action.cost) {
+          appendLog("Your spirit reserves are insufficient for that act.", "danger");
+          return;
+        }
+        state.energy -= action.cost;
+        const result = action.effect(state);
+        if (result?.text) {
+          appendLog(result.text, result.tone);
+        }
+        if (state.cataclysm <= 0) {
+          triggerAscension();
+          return;
+        }
+        updatePhase();
+        advanceDay();
+        updateUI();
+        if (state.energy <= 0) {
+          appendLog("Exhaustion creeps in. You must rest or regress.", "danger");
+        }
+      }
+
+      function advanceDay() {
+        state.day += 1;
+        state.totalDays += 1;
+        state.cataclysm -= 1;
+        if (state.day > 40) {
+          const fade = randomInt(2, 4);
+          state.insight = Math.max(0, state.insight - fade);
+          appendLog(`Memories blur beyond day 40. Lose <strong>${fade} Insight</strong>.`, "danger");
+        }
+        if (state.cataclysm <= 0) {
+          triggerAscension();
+        } else if (state.day % 10 === 0) {
+          revealMemory();
+        }
+        if (state.energy <= 0) {
+          state.energy = 0;
+        }
+        updatePhase();
+      }
+
+      function revealMemory() {
+        const insightBoost = randomInt(3, 5);
+        state.insight += insightBoost;
+        const memory = `Cycle ${state.cycle}, Day ${state.day}: You recall a hidden cave behind the waterfall. Insight +${insightBoost}.`;
+        state.memories.push(memory);
+        appendLog(memory, "success");
+      }
+
+      function updatePhase() {
+        let current = phases[0];
+        for (const phase of phases) {
+          if (state.qi >= phase.threshold) {
+            current = phase;
+          }
+        }
+        displays.phase.textContent = current.name;
+      }
+
+      function triggerAscension() {
+        const achievedPhase = displays.phase.textContent;
+        appendLog(
+          `The Cataclysm fractures. You ascend at the ${achievedPhase} realm, carrying ${state.karma} karma into the next cycle.`,
+          "success"
+        );
+        state.memories.push(
+          `Cycle ${state.cycle} Ascension: Realm ${achievedPhase}, Karma ${state.karma}, Qi ${state.qi}, Insight ${state.insight}.`
+        );
+        startNewCycle();
+      }
+
+      function startNewCycle() {
+        state.cycle += 1;
+        state.day = 1;
+        state.energyCap = Math.min(10, 6 + Math.floor(state.cycle / 2));
+        state.energy = state.energyCap;
+        state.cataclysm = cataclysmBase + Math.floor(state.cycle / 2) * 2;
+        state.qi = Math.max(20, Math.floor(state.qi * 0.6) + state.karma * 2);
+        state.insight = Math.max(12, Math.floor(state.insight * 0.5) + state.karma * 1);
+        state.karma = Math.floor(state.karma * 0.6);
+        displays.cycleMessage.dataset.visible = "true";
+        displays.cycleMessage.textContent = `You awaken once more at dawn. New energy cap ${state.energyCap}. Carry-over memories empower you.`;
+        updatePhase();
+        updateUI();
+      }
+
+      function appendLog(message, tone) {
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        if (tone) {
+          entry.dataset.tone = tone;
+        }
+        entry.innerHTML = message;
+        logContainer.prepend(entry);
+        const entries = logContainer.querySelectorAll(".log-entry");
+        if (entries.length > 60) {
+          entries[entries.length - 1].remove();
+        }
+      }
+
+      function updateUI() {
+        displays.cycle.textContent = state.cycle;
+        displays.day.textContent = state.day;
+        displays.energy.textContent = state.energy;
+        displays.qi.textContent = Math.floor(state.qi);
+        displays.insight.textContent = Math.floor(state.insight);
+        displays.karma.textContent = Math.floor(state.karma);
+        const catProgress = Math.min(100, Math.max(0, ((cataclysmBase - state.cataclysm) / cataclysmBase) * 100));
+        displays.cycleProgress.style.width = `${catProgress}%`;
+        const dayProgress = Math.min(100, ((state.day - 1) / 40) * 100);
+        displays.dayProgress.style.width = `${dayProgress}%`;
+        [...actionList.children].forEach((button) => {
+          const action = actions.find((a) => a.id === button.dataset.actionId);
+          button.disabled = state.energy < action.cost;
+        });
+      }
+
+      function roll(chancePercent) {
+        return Math.random() * 100 <= chancePercent;
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      appendLog(
+        "The loop begins. You remember fragments of sect politics and looming Cataclysm. Spend your energy wisely.",
+        "success"
+      );
+      updatePhase();
+      updateUI();
+    </script>
+  </body>
+</html>
+
